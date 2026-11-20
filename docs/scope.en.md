@@ -26,7 +26,7 @@ An OAuth user token reaches the user's whole Drive, so it cannot be limited per 
   - Move (`addParents`/`removeParents`): **works.** A human-owned txt and a native Doc moved back and forth (both `supportsAllDrives` true and false succeeded). The owner stays the human.
   - Copy (`files.copy`): **does not work.** Every format fails with `403 storageQuotaExceeded` (the copy would be SA-owned), also inside a shared folder. Unverified inside a shared drive. On failure, the same guidance as for creation is returned (a human makes the copy and shares it).
   - Comments (create, reply, resolve): **work.** They succeeded with both "Editor" and "Commenter" sharing (resolving is `replies.create` with `action=resolve`). With "Commenter", metadata updates are refused with `403`, so the SA can only comment without changing content.
-  - PDF export (`files.export`): **works** for Docs, Sheets and Slides. A multi-tab spreadsheet exports **all tabs in one PDF** (one page per tab). How to export a single tab is unverified, and so is the error above 10 MB.
+  - PDF export (`files.export`): **works** for Docs, Sheets and Slides. A multi-tab spreadsheet exports **all tabs in one PDF** (one page per tab). How to export a single tab is unverified, above 10 MB it fails with `403 exportSizeLimitExceeded` ("This file is too large to be exported."; confirmed with a 30,000 rows x 12 columns sheet). It is not a permission error, so tell them apart by `reason` and report it as a size limit.
   - Creating native documents (`documents/spreadsheets/presentations.create`): **does not work.** All three return `403 PERMISSION_DENIED` in My Drive.
 
 There is no release with stage 1 alone: **the first release comes after stage 2 is done**.
