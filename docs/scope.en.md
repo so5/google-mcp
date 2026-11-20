@@ -60,6 +60,10 @@ There is no release with stage 1 alone: **the first release comes after stage 2 
 - **Caveat:** writing to a native document (Doc, Sheet) with Drive `update` replaces the whole content and loses formatting (it becomes plain text). Editing native documents is done through the Docs, Sheets and Slides APIs (stage 2), not Drive `update`.
 - **Failed (2026-11-20, real account):** writing plain text to an empty Google Slides file with Drive `update` failed with `400` (the file was left unchanged). Presumably Slides cannot be converted from plain text (not confirmed; the error body was not captured). Slides must be edited through the Slides API.
 
+## Drive update on native formats
+
+Writing plain text to a Doc, Sheet or Slides file with Drive `update` either loses formatting or fails. So Drive `update` is refused for native-format files. The refusal is returned as an error (`isError`) with guidance telling the agent to use the Docs, Sheets and Slides tools to edit native formats.
+
 ## Open items
 
 - The operation list for stage 2 (which Docs, Sheets and Slides operations become tools).
