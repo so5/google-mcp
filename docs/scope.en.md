@@ -64,6 +64,10 @@ There is no release with stage 1 alone: **the first release comes after stage 2 
 
 Writing plain text to a Doc, Sheet or Slides file with Drive `update` either loses formatting or fails. So Drive `update` is refused for native-format files. The refusal is returned as an error (`isError`) with guidance telling the agent to use the Docs, Sheets and Slides tools to edit native formats.
 
+## How errors are returned
+
+Failures are returned as errors (`isError`). For Google API errors, the status, `reason` and `message` are returned to the agent, excluding anything secret (keys, tokens, auth headers), so that the agent does not retry blindly without knowing the cause.
+
 ## Open items
 
 - The operation list for stage 2 (which Docs, Sheets and Slides operations become tools).
