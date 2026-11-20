@@ -1,6 +1,6 @@
-# agy-google-mcp
+# google-mcp
 
-Antigravity CLI (`agy`) 用の、Google 操作の MCP サーバー(開発の初期段階)。
+Google 操作の MCP サーバー(開発の初期段階)。Antigravity CLI(`agy`)向けに作っていますが、MCP に対応する他の AI エージェントでも使えることを目指します。
 [agy-slack-bridge](https://github.com/so5/agy-slack-bridge) に同梱している、Google 操作のスクリプト(`gdrive_cli.py` など)を、
 MCP のツールとして、順次移行するためのリポジトリです。
 
@@ -10,7 +10,7 @@ MCP のツールとして、順次移行するためのリポジトリです。
 
 設計はこれから決めます。まだ動くものはありません。
 
-(English: an MCP server for Google operations, for the Antigravity CLI. Early stage; no working code yet.
+(English: an MCP server for Google operations, built for the Antigravity CLI but meant to work with any MCP-capable agent. Early stage; no working code yet.
 It will replace the Google scripts bundled with agy-slack-bridge step by step, starting with Google Drive via service accounts.)
 
 ## License
