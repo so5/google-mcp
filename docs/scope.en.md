@@ -54,7 +54,9 @@ An OAuth user token reaches the user's whole Drive, so it cannot be limited per 
   - Example message: "A service account has no storage quota, so it cannot create new files in My Drive. Ask a human to create an empty file in the shared folder first, then request an update of that file."
 - **Confirmed in Google's docs:** "Service accounts don't have storage quota and can't own files. Instead, they must upload files and folders into shared drives, or use OAuth 2.0 to upload items on behalf of a human user" (Drive API, about shared drives).
 - **Unverified:** the name and default of the admin setting that lets users create shared drives; that an SA's email address can be added as a shared-drive member (the docs do not say so explicitly); whether Business Starter includes shared drives.
-- **Unverified:** whether an SA can update an empty file a human placed in a personal My Drive (expected to work; not tested on a real account).
+- **Verified (2026-11-20, real account):** in a personal My Drive, an SA could overwrite, with Drive `update`, an empty `.txt`, a short `.txt`, a Google Doc and a Google Sheet that a human had placed in a folder shared with the SA as "Editor". The owner stayed the human, storage was charged to the human, and no quota error occurred.
+- **Caveat:** writing to a native document (Doc, Sheet) with Drive `update` replaces the whole content and loses formatting (it becomes plain text). Editing native documents is done through the Docs, Sheets and Slides APIs (stage 2), not Drive `update`.
+- **Unverified:** updating an empty Slides file (not tested).
 
 ## Open items
 
