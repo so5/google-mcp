@@ -17,6 +17,8 @@ An OAuth user token reaches the user's whole Drive, so it cannot be limited per 
 | 1 | Google Drive | list, search, read, download, export, create folder, upload, update existing files |
 | 2 | Google Docs, Sheets, Slides | read and edit existing shared documents |
 
+There is no release with stage 1 alone: **the first release comes after stage 2 is done**.
+
 ## Out of scope
 
 - Gmail and Calendar (they need OAuth user tokens; the scripts bundled with agy-slack-bridge keep handling them).
