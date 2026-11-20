@@ -46,7 +46,14 @@ An OAuth user token reaches the user's whole Drive, so it cannot be limited per 
 - Verified: an SA has no storage quota of its own, so it cannot create files in a folder in a personal My Drive (`storageQuotaExceeded`). Creating folders works. In a shared drive, creating files works too.
 - Unverified: whether updating existing files works in a personal My Drive; whether creating native documents (Docs, Sheets, Slides) works.
 
+## Creating files
+
+- **Only file creation is blocked.** Outside shared drives (in My Drive), uploads and creating new documents are refused before asking Google. Creating folders (`mkdir`) is allowed everywhere (verified to work).
+- **Detection:** check whether the destination parent folder is in a shared drive via the Drive API (`driveId`). A `storageQuotaExceeded` from Google is turned into the same guidance.
+- **Guidance to the agent:** the refusal is returned as an error (`isError`), and the tool descriptions state the limit up front. The guidance centers on **a human creating a new empty file in the shared folder, after which the SA updates that file**. Shared drives need a business plan and an administrator to set up (unverified), so the guidance mentions them only as a side note.
+  - Example message: "A service account has no storage quota, so it cannot create new files in My Drive. Ask a human to create an empty file in the shared folder first, then request an update of that file."
+- **Unverified:** whether an SA can update an empty file a human placed in a personal My Drive (expected to work; not tested on a real account).
+
 ## Open items
 
 - The operation list for stage 2 (which Docs, Sheets and Slides operations become tools).
-- Whether to limit creation to shared drives.
