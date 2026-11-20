@@ -50,8 +50,10 @@ An OAuth user token reaches the user's whole Drive, so it cannot be limited per 
 
 - **Only file creation is blocked.** Outside shared drives (in My Drive), uploads and creating new documents are refused before asking Google. Creating folders (`mkdir`) is allowed everywhere (verified to work).
 - **Detection:** check whether the destination parent folder is in a shared drive via the Drive API (`driveId`). A `storageQuotaExceeded` from Google is turned into the same guidance.
-- **Guidance to the agent:** the refusal is returned as an error (`isError`), and the tool descriptions state the limit up front. The guidance centers on **a human creating a new empty file in the shared folder, after which the SA updates that file**. Shared drives need a business plan and an administrator to set up (unverified), so the guidance mentions them only as a side note.
+- **Guidance to the agent:** the refusal is returned as an error (`isError`), and the tool descriptions state the limit up front. The guidance centers on **a human creating a new empty file in the shared folder, after which the SA updates that file**. Shared drives need a supporting Google Workspace edition (Business Standard, Business Plus, Enterprise, Education, ...) and personal Gmail accounts cannot create them; whether users may create them is also up to the administrator (confirmed in Google's official docs). So the guidance mentions them only as a side note.
   - Example message: "A service account has no storage quota, so it cannot create new files in My Drive. Ask a human to create an empty file in the shared folder first, then request an update of that file."
+- **Confirmed in Google's docs:** "Service accounts don't have storage quota and can't own files. Instead, they must upload files and folders into shared drives, or use OAuth 2.0 to upload items on behalf of a human user" (Drive API, about shared drives).
+- **Unverified:** the name and default of the admin setting that lets users create shared drives; that an SA's email address can be added as a shared-drive member (the docs do not say so explicitly); whether Business Starter includes shared drives.
 - **Unverified:** whether an SA can update an empty file a human placed in a personal My Drive (expected to work; not tested on a real account).
 
 ## Open items
