@@ -56,7 +56,7 @@ An OAuth user token reaches the user's whole Drive, so it cannot be limited per 
 - **Unverified:** the name and default of the admin setting that lets users create shared drives; that an SA's email address can be added as a shared-drive member (the docs do not say so explicitly); whether Business Starter includes shared drives.
 - **Verified (2026-11-20, real account):** in a personal My Drive, an SA could overwrite, with Drive `update`, an empty `.txt`, a short `.txt`, a Google Doc and a Google Sheet that a human had placed in a folder shared with the SA as "Editor". The owner stayed the human, storage was charged to the human, and no quota error occurred.
 - **Caveat:** writing to a native document (Doc, Sheet) with Drive `update` replaces the whole content and loses formatting (it becomes plain text). Editing native documents is done through the Docs, Sheets and Slides APIs (stage 2), not Drive `update`.
-- **Unverified:** updating an empty Slides file (not tested).
+- **Failed (2026-11-20, real account):** writing plain text to an empty Google Slides file with Drive `update` failed with `400` (the file was left unchanged). Presumably Slides cannot be converted from plain text (not confirmed; the error body was not captured). Slides must be edited through the Slides API.
 
 ## Open items
 
