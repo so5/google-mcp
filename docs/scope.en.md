@@ -14,8 +14,14 @@ An OAuth user token reaches the user's whole Drive, so it cannot be limited per 
 
 | Stage | Target | Operations |
 |---|---|---|
-| 1 | Google Drive | list, search, read, download, export, create folder, upload, update existing files |
-| 2 | Google Docs, Sheets, Slides | read and edit existing shared documents |
+| 1 | Google Drive | list, search, read, download, export, create folder, upload, update existing files, **rename, move between folders, copy, read and write comments (required), export to PDF (required)** |
+| 2 | Google Docs, Sheets, Slides | read and edit existing shared documents: formatting, tables, images, page breaks, headers and footers, comments (required), export to PDF (required), adding and renaming spreadsheet tabs, conditional formatting, charts, adding and reordering slides, shapes, tables, speaker notes, etc. Creating new documents only inside shared drives |
+
+- Request (2026-11-20): **everything in the following list is in scope except** Drive "revision history viewing and restore" and "trash listing": formatting, tables, images, headers and footers, suggestion-mode editing, heading-relative insertion, adding/renaming/reordering sheets, charts, pivot tables, named ranges, data validation, adding and reordering slides, shapes, speaker notes, layout and theme changes, creating new documents (shared drives only).
+- **Constraints found in the APIs (Google's official docs; details in design.md):**
+  - Suggestion-mode edits cannot be created through the API (only accepting and rejecting suggestions). Comments are used instead.
+  - There is no dedicated pivot-table request, and no matching request was found for speaker notes or for changing an existing slide's layout or theme. Whether they can be done will be checked on a real account.
+  - Images need a publicly accessible URL that Google fetches.
 
 There is no release with stage 1 alone: **the first release comes after stage 2 is done**.
 
