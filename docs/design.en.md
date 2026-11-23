@@ -33,7 +33,7 @@ Layout of the config directory (default `~/.config/google-mcp/`), proposed:
 
 - IDs are also accepted as Drive URLs (the ID is extracted); malformed IDs are refused.
 - Local files are read and written only inside `--workspace` (symlinks resolved before checking). Downloads go to `<workspace>/scratch/gdrive/`, fixed and not selectable.
-- Delete, move and changing sharing permissions are not implemented.
+- Delete and changing sharing permissions are not implemented (move is).
 - Failures are returned with `isError`. For Google API errors, status, `reason` and `message` are returned, minus secrets (scope).
 - Every call appends one line to `actions.log` (time, profile, tool, success, target ID). Content such as bodies is not recorded.
 - Read tools carry the MCP tool annotation `readOnlyHint: true` (information for client display, not a safety basis).
@@ -44,51 +44,75 @@ Layout of the config directory (default `~/.config/google-mcp/`), proposed:
 
 | Tool | Arguments | What it does |
 |---|---|---|
-| `drive_list` | `folder_id` | list a folder (ID, type, modified time, size, name) |
-| `drive_search` | `name`, `in_folder` (optional) | substring search by name |
-| `drive_meta` | `file_id` | metadata |
-| `drive_read` | `file_id` | return as text (Docs and Slides as text, Sheets as CSV, otherwise readable text) |
-| `drive_download` | `file_id` | save under `<workspace>/scratch/gdrive/` and return the path |
-| `drive_mkdir` | `parent_id`, `name` | create a folder; return the existing one if the name exists. Works in My Drive |
-| `drive_upload` | `folder_id`, `local_path`, `name` (optional) | create a new file. **Refused, without asking Google, if the destination parent is outside a shared drive** (with guidance) |
-| `drive_update` | `file_id`, `local_path` | replace the content of an existing file. **Native formats (Docs, Sheets, Slides) and folders are refused** (with guidance) |
+| `drive_list` | `folder_id` | List a folder (ID, type, modified time, size, name) |
+| `drive_search` | `name`, `in_folder` (optional) | Substring search by name |
+| `drive_meta` | `file_id` | Metadata |
+| `drive_read` | `file_id` | Return as text (Docs and Slides as text, Sheets as CSV; otherwise anything readable as text) |
+| `drive_download` | `file_id` | Save to `<workspace>/scratch/gdrive/` and return the path |
+| `drive_export_pdf` | `file_id` | Export a Doc, Sheet or Slides file to PDF, save to `<workspace>/scratch/gdrive/` and return the path. A spreadsheet includes all tabs. Google refuses above 10 MB (`exportSizeLimitExceeded`; explain that it is not a permission error) |
+| `drive_comments_list` | `file_id` | List comments and replies (including whether resolved) |
+| `drive_comment_add` | `file_id`, `content` | Add a comment. Stands in for suggestion mode. Works with "Commenter" sharing |
+| `drive_comment_reply` | `file_id`, `comment_id`, `content` | Reply |
+| `drive_comment_resolve` | `file_id`, `comment_id` | Mark resolved (`replies.create` with `action=resolve`) |
+| `drive_mkdir` | `parent_id`, `name` | Create a folder; return the existing one if the name exists. Works in My Drive |
+| `drive_rename` | `file_id`, `name` | Rename |
+| `drive_move` | `file_id`, `new_parent_id` | Move between folders (verified to work on human-owned files in My Drive; the owner does not change) |
+| `drive_copy` | `file_id`, `folder_id`, `name` (optional) | Copy. The copy would be SA-owned, so **if the destination parent is outside a shared drive it is refused without asking Google** (with guidance; whether it works inside a shared drive is unverified) |
+| `drive_upload` | `folder_id`, `local_path`, `name` (optional) | Create a new file. **Refused without asking Google if the destination parent is outside a shared drive** (with guidance) |
+| `drive_update` | `file_id`, `local_path` | Replace the content of an existing file. **Native formats (Docs, Sheets, Slides) and folders are refused** (with guidance) |
 
+- Comments are a Drive API feature, so they work as-is on Docs, Sheets and Slides too.
 - The upload source (`local_path`) must be a regular file inside `--workspace` that does not match `upload_deny`.
-- Example guidance:
-  - Creating in My Drive: "A service account has no storage quota, so it cannot create new files in My Drive. Ask a human to create an empty file in the shared folder first, then request an update of that file."
-  - Updating a native format: "Edit Docs, Sheets and Slides with the Docs, Sheets and Slides tools, not Drive update."
+- Refusal guidance (examples):
+  - Creating or copying in My Drive: "A service account has no storage quota, so it cannot create (copy) files in My Drive. Ask a human to create (copy) an empty file in the shared folder first, then request an update of that file."
+  - Updating native formats: "Edit Docs, Sheets and Slides with the Docs, Sheets and Slides tools, not with Drive update."
 
-## Stage 2: Docs, Sheets and Slides tools (proposal; the operation list is open)
+## Stage 2: Docs, Sheets and Slides tools
 
-Common: only existing shared documents are targeted. Any creation tool is limited to cases that meet the shared-drive condition (scope). Deleting documents, tabs or slides is not implemented. A generic batch update (passing `batchUpdate` straight through) is not offered, because it cannot be narrowed.
+They target existing shared documents. Deleting documents, and deleting tabs, sheets or slides, is not implemented. Images are out of scope for the first release (MVP) (scope.md).
 
-| Service | Tool (proposal) | What it does |
+**Tool shape (decided 2026-11-23):** reads and common simple operations are individual tools. Detailed edits (formatting, tables, charts, adding slides, ...) go through one `*_batch_update` tool per service. It takes an array of Google `batchUpdate` requests, and **the server checks the request types against an allowlist** before sending.
+
+| Service | Tool | What it does |
 |---|---|---|
-| Docs | `docs_read` | body as text, keeping heading and paragraph structure |
-| | `docs_append_text` | append text at the end |
-| | `docs_replace_text` | replace a string (all, or the first match) |
-| | `docs_insert_text` | insert text at a position |
-| Sheets | `sheets_info` | sheet (tab) names and sizes |
-| | `sheets_read` | read values of a range |
-| | `sheets_write` | write values to a range (`RAW` or `USER_ENTERED`) |
-| | `sheets_append` | append rows at the end |
-| Slides | `slides_read` | list slides with each slide's text and object IDs |
-| | `slides_replace_text` | replace a string |
-| | `slides_insert_text` | insert text into a given object |
+| Docs | `docs_read` | Return the body as text that keeps heading and paragraph structure |
+| | `docs_replace_text` | Replace a string (all, or the first match) |
+| | `docs_batch_update` | `document_id`, `requests`. Apply allowed request types together |
+| | `docs_create` | `folder_id`, `name`. Shared drives only |
+| Sheets | `sheets_info` | Sheet (tab) names, IDs, sizes |
+| | `sheets_read` | Read the values of a range |
+| | `sheets_write` | Write values to a range (`RAW` or `USER_ENTERED`) |
+| | `sheets_append` | Append rows |
+| | `sheets_batch_update` | `spreadsheet_id`, `requests`. Apply allowed request types together |
+| | `sheets_create` | `folder_id`, `name`. Shared drives only |
+| Slides | `slides_read` | List slides with each slide's text and object IDs |
+| | `slides_replace_text` | Replace a string |
+| | `slides_batch_update` | `presentation_id`, `requests`. Apply allowed request types together |
+| | `slides_create` | `folder_id`, `name`. Shared drives only |
 
-- Images, tables, formatting, shapes, charts and adding new slides are out of scope for the first release (proposal); add them as separate tools when needed.
-- Writing values overwrites the previous ones. Docs, Sheets and Slides can be rolled back through Google's version history (the MCP has no tool to restore versions).
+- **Checks in `*_batch_update`:**
+  - Only request types (the key of each element of `requests[]`) on the allowlist pass. **Every type not on the list is refused** (a request type Google adds later does not pass silently).
+  - Allowed: adding and changing text and values, formatting (text, paragraph, cell, conditional formatting, column width, merge), headings and bullets, creating and editing tables, page breaks, headers and footers, named ranges, data validation, creating and updating charts, adding, renaming, reordering and duplicating sheets, adding and reordering slides and adding shapes and tables, deleting rows, columns and range contents (editing the document's content).
+  - Refused: deleting a file, tab, sheet or slide itself (`deleteSheet`, `deleteTab`, `deleteObject` aimed at a slide; for `deleteObject` the server reads the document to decide whether the target is a slide). Types that make Google fetch an external URL (`insertInlineImage`, `createImage`, `replaceImage`, `replaceAllShapesWithImage`). Adding or changing protected ranges (`addProtectedRange`, `updateProtectedRange`). Types about external data sources.
+  - Cell values (from `sheets_write` and from `USER_ENTERED` values in `updateCells` etc.) containing formulas that fetch external URLs (`IMAGE`, `IMPORTDATA`, `IMPORTXML`, `IMPORTHTML`, `IMPORTFEED`, `IMPORTRANGE`) are refused (same reason images are out of scope: no route to carry information out in a URL).
+  - A refusal is returned with `isError`, the reason and the list of allowed types.
+  - The number of `requests` per call is capped (proposal: 100).
+- **Not in the APIs, or unconfirmed:** suggestion-mode edits (not creatable via the API; comments instead). Pivot tables (to be tried through `pivotTable` in `updateCells`), speaker notes, and changing an existing slide's layout or theme (no matching request found): check on a real account and state them as out of scope if they cannot be done.
+- **Where the allowlist lives:** built into the server. It cannot be changed in the config file (so that an agent or a config mistake cannot widen the range).
+- Overwriting values and formatting cannot be undone by the MCP. Docs, Sheets and Slides can be restored through Google's version history (the MCP has no restore tool).
 
 ## Contract with the bridge (assumptions for agy-slack-bridge work)
 
 - The bridge writes `--profile NAME` (and `--workspace` if needed) into each project's MCP registration.
-- The permission unit is `mcp(server-name/tool-name)`. Read tools (`drive_list`, `drive_search`, `drive_meta`, `drive_read`, `drive_download`, `docs_read`, `sheets_info`, `sheets_read`, `slides_read`) can be permanently allowed; write tools can require per-call approval.
+- The permission unit is `mcp(server-name/tool-name)`. Read tools (`drive_list`, `drive_search`, `drive_meta`, `drive_read`, `drive_download`, `drive_export_pdf`, `drive_comments_list`, `docs_read`, `sheets_info`, `sheets_read`, `slides_read`) can be permanently allowed; write tools can require per-call approval.
+- `*_batch_update` makes `requests` long. How the bridge's approval button shows long arguments (character limit) is the bridge's problem (e.g. show the full text in the thread).
 - Tool and argument names (`folder_id`, `file_id`, `local_path`, ...) are used by the bridge for approval-button text. Changes must be communicated to the bridge side.
 - Protecting the MCP config directory, the install directory and the project config files is done by the bridge.
 
 ## Open items
 
-- Finalizing the stage 2 operation list (the table above is a proposal).
+- The concrete `*_batch_update` allowlist (a table that says allowed or refused per request type).
+- To verify on a real account: pivot tables, speaker notes, changing an existing slide's layout and theme; `drive_copy` and `*_create` inside a shared drive; exporting a single tab to PDF.
 - Whether profiles support `credentials.file` (or only `credentials.command`).
 - Location and format of `config.json` (only `upload_deny`, or other settings too).
 - Whether `--workspace`'s default (the server's current directory) is the project directory in each agent (needs checking in agy).
