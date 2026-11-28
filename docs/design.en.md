@@ -49,7 +49,7 @@ Layout of the config directory (default `~/.config/google-mcp/`), proposed:
 | `drive_meta` | `file_id` | Metadata |
 | `drive_read` | `file_id` | Return as text (Docs and Slides as text, Sheets as CSV; otherwise anything readable as text) |
 | `drive_download` | `file_id` | Save to `<workspace>/scratch/gdrive/` and return the path |
-| `drive_export_pdf` | `file_id` | Export a Doc, Sheet or Slides file to PDF, save to `<workspace>/scratch/gdrive/` and return the path. A spreadsheet includes all tabs. Google refuses above 10 MB (`exportSizeLimitExceeded`; explain that it is not a permission error) |
+| `drive_export_pdf` | `file_id` | Export a Doc, Sheet or Slides file to PDF, save to `<workspace>/scratch/gdrive/` and return the path. A spreadsheet includes all tabs (exporting a single sheet is not provided; if needed, the agent cuts pages out of the returned PDF. A small sheet is one page per tab, a large sheet spans several pages). Google refuses above 10 MB (`exportSizeLimitExceeded`; explain that it is not a permission error) |
 | `drive_comments_list` | `file_id` | List comments and replies (including whether resolved) |
 | `drive_comment_add` | `file_id`, `content` | Add a comment. Stands in for suggestion mode. Works with "Commenter" sharing |
 | `drive_comment_reply` | `file_id`, `comment_id`, `content` | Reply |
@@ -135,7 +135,7 @@ Request type names are the ones in Google's API reference. At implementation tim
 ## Open items
 
 - Finalizing the `*_batch_update` allowlist (compare the proposal above against the Discovery document). Whether the formula check catches every shape of `userEnteredValue` in `updateCells`.
-- To verify on a real account: pivot tables, speaker notes, changing an existing slide's layout and theme; exporting a single tab to PDF.
+- To verify on a real account: changing an existing slide's theme (changing its layout is confirmed impossible).
 
 ## Proposed decisions (awaiting approval; treated as defaults at implementation time)
 

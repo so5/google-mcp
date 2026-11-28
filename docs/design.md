@@ -49,7 +49,7 @@
 | `drive_meta` | `file_id` | メタデータ |
 | `drive_read` | `file_id` | テキスト化して返す(ドキュメントとスライドはテキスト、スプレッドシートは CSV。それ以外はテキストとして読めるもの) |
 | `drive_download` | `file_id` | `<workspace>/scratch/gdrive/` に保存し、パスを返す |
-| `drive_export_pdf` | `file_id` | ドキュメント、スプレッドシート、スライドを PDF に書き出し、`<workspace>/scratch/gdrive/` に保存してパスを返す。スプレッドシートは全タブが入る。10 MB を超えると Google が拒否する(`exportSizeLimitExceeded`。権限のエラーではないと案内する) |
+| `drive_export_pdf` | `file_id` | ドキュメント、スプレッドシート、スライドを PDF に書き出し、`<workspace>/scratch/gdrive/` に保存してパスを返す。スプレッドシートは全タブが入る(シート単位の書き出しは提供しない。必要なら、エージェントが、返された PDF から、ページを切り出す。小さいシートは 1 タブ 1 ページだが、大きいシートは複数ページになる)。10 MB を超えると Google が拒否する(`exportSizeLimitExceeded`。権限のエラーではないと案内する) |
 | `drive_comments_list` | `file_id` | コメントと返信の一覧(解決済みかどうかを含む) |
 | `drive_comment_add` | `file_id`、`content` | コメントを付ける。提案モードの代わり。「コメント可」の共有でも通る |
 | `drive_comment_reply` | `file_id`、`comment_id`、`content` | 返信する |
@@ -135,7 +135,7 @@
 ## 未決の事項
 
 - `*_batch_update` の許可リストの確定(上の案を、Discovery ドキュメントと突き合わせる)。数式の検査が、`updateCells` の `rawValue` や `userEnteredValue` の形を、すべて拾えるか。
-- 実機での確認: ピボットテーブル、スピーカーノート、既存スライドのレイアウトとテーマの変更。特定のタブだけの PDF 書き出し。
+- 実機での確認: 既存スライドのテーマの変更(レイアウトの変更は、できないことを確認済み)。
 
 ## 決定案(承認待ち。実装時の既定として扱う)
 

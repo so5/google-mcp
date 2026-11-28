@@ -98,7 +98,7 @@ def build_server(app: App) -> MCPServer:
     @tool(read=True)
     def drive_export_pdf(file_id: str) -> str:
         """Export a Google Doc, Sheet or Slides file to PDF in <workspace>/scratch/gdrive/ and return the path.
-        A spreadsheet includes all tabs. Google refuses above 10 MB."""
+        A spreadsheet includes all tabs (no per-sheet export; cut the pages you need from the PDF). Google refuses above 10 MB."""
         return drive.export_pdf(app, file_id)
 
     @tool(read=True)
