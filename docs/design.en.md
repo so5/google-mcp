@@ -136,8 +136,16 @@ Request type names are the ones in Google's API reference. At implementation tim
 
 - Finalizing the `*_batch_update` allowlist (compare the proposal above against the Discovery document). Whether the formula check catches every shape of `userEnteredValue` in `updateCells`.
 - To verify on a real account: pivot tables, speaker notes, changing an existing slide's layout and theme; `drive_copy` and `*_create` inside a shared drive; exporting a single tab to PDF.
-- Whether profiles support `credentials.file` (or only `credentials.command`).
-- Location and format of `config.json` (only `upload_deny`, or other settings too).
-- Whether `--workspace`'s default (the server's current directory) is the project directory in each agent (needs checking in agy).
-- Large-file handling (limits for `drive_read` and `drive_download`).
-- Retrying transient Google API errors.
+- Whether `--workspace`'s default (the server's current directory) is the project directory in each agent (needs checking in agy; to be requested from ops).
+
+## Proposed decisions (awaiting approval; treated as defaults at implementation time)
+
+- **Credentials:** support both `credentials.file` and `credentials.command` (exactly one; both or neither is refused). A file readable by group/other triggers a warning.
+- **`config.json`:** besides `upload_deny`, it holds limits. All optional (with defaults).
+  - `max_read_chars` (default 200,000): cap on returned text.
+  - `max_download_bytes` (default 50 MB): cap for saving by `drive_download` and `drive_export_pdf`; above it, refuse without saving.
+  - `max_upload_bytes` (default 50 MB): cap for `drive_upload` and `drive_update`.
+  - `batch_max_requests` (default 100): `requests` per `*_batch_update` call.
+  - The `*_batch_update` allowlist is not here (stays built in).
+- **Retries:** reads retry on `429` and `5xx` with exponential backoff (up to 3 times). Writes are not retried (`batchUpdate` etc. could be applied twice). Failures are returned as errors as they are.
+- **`--workspace`:** defaults to the server's current directory. Until agy is confirmed to start it in the project directory, the bridge contract includes registering with an explicit `--workspace`.

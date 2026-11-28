@@ -136,8 +136,16 @@
 
 - `*_batch_update` の許可リストの確定(上の案を、Discovery ドキュメントと突き合わせる)。数式の検査が、`updateCells` の `rawValue` や `userEnteredValue` の形を、すべて拾えるか。
 - 実機での確認: ピボットテーブル、スピーカーノート、既存スライドのレイアウトとテーマの変更。共有ドライブ内の `drive_copy` と `*_create`。特定のタブだけの PDF 書き出し。
-- プロファイルで、`credentials.file` に対応するか(`credentials.command` だけにするか)。
-- `config.json` の置き場所と形式(`upload_deny` だけか、ほかの設定も入れるか)。
-- `--workspace` の既定値(サーバーのカレントディレクトリ)が、各エージェントで、プロジェクトのディレクトリになるか(agy で確認が要る)。
-- 大きなファイルの扱い(`drive_read` の上限、`drive_download` の大きさの上限)。
-- Google API の一時的なエラーの再試行。
+- `--workspace` の既定値(サーバーのカレントディレクトリ)が、各エージェントで、プロジェクトのディレクトリになるか(agy で確認が要る。ops に依頼する)。
+
+## 決定案(承認待ち。実装時の既定として扱う)
+
+- **鍵の取り方:** `credentials.file` と `credentials.command` の両方に対応する(どちらか一方だけを指定。両方や無指定は拒否)。ファイルは、権限が group/other から読める場合に警告する。
+- **`config.json`:** `upload_deny` のほかに、上限の設定を置く。いずれも省略できる(既定値あり)。
+  - `max_read_chars`(既定 200,000): テキストの返却の上限。
+  - `max_download_bytes`(既定 50 MB): `drive_download` と `drive_export_pdf` の保存の上限。超えるときは、保存せずに拒否する。
+  - `max_upload_bytes`(既定 50 MB): `drive_upload` と `drive_update` の上限。
+  - `batch_max_requests`(既定 100): `*_batch_update` の 1 回あたりの `requests` の数。
+  - 許可リスト(`*_batch_update`)は、ここに置かない(組み込みのまま)。
+- **再試行:** 読み取りは、`429` と `5xx` で、指数バックオフ(最大 3 回)で再試行する。書き込みは、再試行しない(`batchUpdate` などは、二重に適用される恐れがあるため)。失敗は、そのままエラーで返す。
+- **`--workspace`:** 既定は、サーバーのカレントディレクトリ。agy で、プロジェクトのディレクトリになることを確認するまでは、登録時に `--workspace` を明示する運用を、ブリッジの契約に含める。
