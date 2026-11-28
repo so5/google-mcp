@@ -76,7 +76,7 @@
 | サービス | ツール | 内容 |
 |---|---|---|
 | ドキュメント | `docs_read` | 本文を、見出しと段落の構造を保ったテキストで返す |
-| | `docs_replace_text` | 文字列を置換(全体、または最初の 1 件) |
+| | `docs_replace_text` | 文字列をすべて置換(`replaceAllText`。最初の 1 件だけの置換はない) |
 | | `docs_batch_update` | `document_id`、`requests`。許可した種類のリクエストを、まとめて適用する |
 | | `docs_create` | `folder_id`、`name`。共有ドライブの中だけ。Drive の `files.create`(`mimeType` 指定)で作る(実機で確認済み。Docs の `documents.create` は SA では `403`) |
 | スプレッドシート | `sheets_info` | シート(タブ)の名前、ID、大きさ |
@@ -94,7 +94,7 @@
   - リクエストの種類(`requests[]` の各要素のキー)が、許可リストにあるものだけを通す。**リストにない種類は、すべて拒否**する(新しい種類が Google に増えても、黙って通らない)。
   - 許可: 本文や値の追加と変更、書式(文字、段落、セル、条件付き書式、列幅、結合)、見出しと箇条書き、表の作成と編集、ページ区切り、ヘッダーとフッター、名前つき範囲、データの入力規則、グラフの作成と更新、シートの追加と名前の変更と並べ替えと複製、スライドの追加と並べ替えと、図形と表の追加、行や列、範囲の中身の削除など(文書の中身の編集)。
   - 拒否: ファイル、タブ、シート、スライドそのものの削除(`deleteSheet`、`deleteTab`、スライドを対象にした `deleteObject`。`deleteObject` は、対象がスライドかどうかを、文書を読んで判定する)。外部の URL を取りに行く種類(`insertInlineImage`、`createImage`、`replaceImage`、`replaceAllShapesWithImage`)。保護範囲の追加と変更(`addProtectedRange`、`updateProtectedRange`)。外部のデータソースに関する種類。
-  - スプレッドシートのセルの値(`sheets_write` と、`updateCells` などの `USER_ENTERED` の値)に、外部の URL を取りに行く数式(`IMAGE`、`IMPORTDATA`、`IMPORTXML`、`IMPORTHTML`、`IMPORTFEED`、`IMPORTRANGE`)があれば、拒否する(画像を対象外にしたのと同じ理由。情報を URL に載せて外へ出す経路を作らない)。
+  - スプレッドシートのリクエストや値の、どこかの文字列に、外部の URL を取りに行く数式(`IMAGE`、`IMPORTDATA`、`IMPORTXML`、`IMPORTHTML`、`IMPORTFEED`、`IMPORTRANGE`。数式なので、文字列の中で `=` より後ろにあるもの)があれば、拒否する(画像を対象外にしたのと同じ理由。情報を URL に載せて外へ出す経路を作らない)。
   - 拒否は、`isError` で、理由と許可されている種類の一覧つきで返す。
   - 1 回の呼び出しの `requests` の数に上限を置く(案: 100)。
 - **API にない、または確認できていないもの:** 提案モードでの編集(API で作れない。コメントで代替)。ピボットテーブル(`updateCells` の `pivotTable` で試す)、スピーカーノート、既存スライドのレイアウトやテーマの変更(API に該当が見つかっていない)は、実機で確認し、できなければ対象外と明記する。

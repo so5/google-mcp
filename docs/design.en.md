@@ -76,7 +76,7 @@ They target existing shared documents. Deleting documents, and deleting tabs, sh
 | Service | Tool | What it does |
 |---|---|---|
 | Docs | `docs_read` | Return the body as text that keeps heading and paragraph structure |
-| | `docs_replace_text` | Replace a string (all, or the first match) |
+| | `docs_replace_text` | Replace every occurrence of a string (`replaceAllText`; there is no first-match-only replacement) |
 | | `docs_batch_update` | `document_id`, `requests`. Apply allowed request types together |
 | | `docs_create` | `folder_id`, `name`. Shared drives only. Created through Drive `files.create` with a `mimeType` (verified on a real account; the Docs `documents.create` returns `403` for an SA) |
 | Sheets | `sheets_info` | Sheet (tab) names, IDs, sizes |
@@ -94,7 +94,7 @@ They target existing shared documents. Deleting documents, and deleting tabs, sh
   - Only request types (the key of each element of `requests[]`) on the allowlist pass. **Every type not on the list is refused** (a request type Google adds later does not pass silently).
   - Allowed: adding and changing text and values, formatting (text, paragraph, cell, conditional formatting, column width, merge), headings and bullets, creating and editing tables, page breaks, headers and footers, named ranges, data validation, creating and updating charts, adding, renaming, reordering and duplicating sheets, adding and reordering slides and adding shapes and tables, deleting rows, columns and range contents (editing the document's content).
   - Refused: deleting a file, tab, sheet or slide itself (`deleteSheet`, `deleteTab`, `deleteObject` aimed at a slide; for `deleteObject` the server reads the document to decide whether the target is a slide). Types that make Google fetch an external URL (`insertInlineImage`, `createImage`, `replaceImage`, `replaceAllShapesWithImage`). Adding or changing protected ranges (`addProtectedRange`, `updateProtectedRange`). Types about external data sources.
-  - Cell values (from `sheets_write` and from `USER_ENTERED` values in `updateCells` etc.) containing formulas that fetch external URLs (`IMAGE`, `IMPORTDATA`, `IMPORTXML`, `IMPORTHTML`, `IMPORTFEED`, `IMPORTRANGE`) are refused (same reason images are out of scope: no route to carry information out in a URL).
+  - Any string in a Sheets request or value that holds a formula (a function name appearing after an `=`) calling a function that fetches external URLs (`IMAGE`, `IMPORTDATA`, `IMPORTXML`, `IMPORTHTML`, `IMPORTFEED`, `IMPORTRANGE`) are refused (same reason images are out of scope: no route to carry information out in a URL).
   - A refusal is returned with `isError`, the reason and the list of allowed types.
   - The number of `requests` per call is capped (proposal: 100).
 - **Not in the APIs, or unconfirmed:** suggestion-mode edits (not creatable via the API; comments instead). Pivot tables (to be tried through `pivotTable` in `updateCells`), speaker notes, and changing an existing slide's layout or theme (no matching request found): check on a real account and state them as out of scope if they cannot be done.
