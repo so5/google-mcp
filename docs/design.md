@@ -7,7 +7,7 @@
 
 - Python と公式の `mcp` SDK、stdio。既存のコード(Drive API の呼び出し、ID の取り出し、拒否リスト)を再利用するため。
 - 起動: `google-mcp --profile NAME [--workspace DIR]`。環境変数 `GOOGLE_MCP_CONFIG_DIR` で設定ディレクトリを上書きする。
-- `--workspace` は、ローカルのファイルを読み書きしてよい範囲(既定は、サーバーのカレントディレクトリ)。
+- `--workspace` は、ローカルのファイルを読み書きしてよい範囲。**必須の引数(絶対パス)**。agy は、MCP を、プロジェクトのディレクトリではなく、agy 自身のカレントディレクトリで起動するため(実機で確認、2026-11-28)、カレントディレクトリには頼らない。
 
 ## 設定
 
@@ -57,7 +57,7 @@
 | `drive_mkdir` | `parent_id`、`name` | フォルダを作る。同名があれば、それを返す。マイドライブでも通る |
 | `drive_rename` | `file_id`、`name` | 名前を変える |
 | `drive_move` | `file_id`、`new_parent_id` | フォルダ間で移動する(マイドライブの人所有のファイルでも通ることを確認済み。所有者は変わらない) |
-| `drive_copy` | `file_id`、`folder_id`、`name`(任意) | コピーを作る。コピーは SA 所有になるので、**保存先の親が共有ドライブの外なら、Google に依頼せず拒否する**(案内つき。共有ドライブ内で通るかは未確認) |
+| `drive_copy` | `file_id`、`folder_id`、`name`(任意) | コピーを作る。コピーは SA 所有になるので、**保存先の親が共有ドライブの外なら、Google に依頼せず拒否する**(案内つき。共有ドライブ内では、実機で通ることを確認済み) |
 | `drive_upload` | `folder_id`、`local_path`、`name`(任意) | ファイルを新規作成。**保存先の親が共有ドライブの外なら、Google に依頼せず拒否する**(案内つき) |
 | `drive_update` | `file_id`、`local_path` | 既存ファイルの中身を置き換える。**ネイティブ形式(ドキュメント、スプレッドシート、スライド)とフォルダは拒否する**(案内つき) |
 
@@ -78,7 +78,7 @@
 | ドキュメント | `docs_read` | 本文を、見出しと段落の構造を保ったテキストで返す |
 | | `docs_replace_text` | 文字列を置換(全体、または最初の 1 件) |
 | | `docs_batch_update` | `document_id`、`requests`。許可した種類のリクエストを、まとめて適用する |
-| | `docs_create` | `folder_id`、`name`。共有ドライブの中だけ |
+| | `docs_create` | `folder_id`、`name`。共有ドライブの中だけ。Drive の `files.create`(`mimeType` 指定)で作る(実機で確認済み。Docs の `documents.create` は SA では `403`) |
 | スプレッドシート | `sheets_info` | シート(タブ)の名前、ID、大きさ |
 | | `sheets_read` | 範囲の値を読む |
 | | `sheets_write` | 範囲に値を書く(`RAW` か `USER_ENTERED`) |
@@ -126,7 +126,7 @@
 
 ## ブリッジとの契約(agy-slack-bridge 側の作業の前提)
 
-- ブリッジは、プロジェクトごとの MCP 登録に `--profile NAME`(と、必要なら `--workspace`)を書く。
+- ブリッジは、プロジェクトごとの MCP 登録に `--profile NAME` と `--workspace <プロジェクトの絶対パス>` を書く(agy は MCP を agy 自身のカレントディレクトリで起動する)。
 - 許可の単位は、`mcp(サーバー名/ツール名)`。読み取りのツール(`drive_list`、`drive_search`、`drive_meta`、`drive_read`、`drive_download`、`drive_export_pdf`、`drive_comments_list`、`docs_read`、`sheets_info`、`sheets_read`、`slides_read`)は、恒久許可にでき、書き込みのツールは、都度の承認にできる。
 - `*_batch_update` は、`requests` が長くなる。ブリッジの承認ボタンの表示(文字数の上限)で、長い引数をどう見せるかは、ブリッジ側の課題(スレッドへの全文表示など)。
 - ツール名と引数名(`folder_id`、`file_id`、`local_path` など)は、ブリッジが承認のボタンの表示に使う。変えるときは、ブリッジ側に伝える。
@@ -135,8 +135,7 @@
 ## 未決の事項
 
 - `*_batch_update` の許可リストの確定(上の案を、Discovery ドキュメントと突き合わせる)。数式の検査が、`updateCells` の `rawValue` や `userEnteredValue` の形を、すべて拾えるか。
-- 実機での確認: ピボットテーブル、スピーカーノート、既存スライドのレイアウトとテーマの変更。共有ドライブ内の `drive_copy` と `*_create`。特定のタブだけの PDF 書き出し。
-- `--workspace` の既定値(サーバーのカレントディレクトリ)が、各エージェントで、プロジェクトのディレクトリになるか(agy で確認が要る。ops に依頼する)。
+- 実機での確認: ピボットテーブル、スピーカーノート、既存スライドのレイアウトとテーマの変更。特定のタブだけの PDF 書き出し。
 
 ## 決定案(承認待ち。実装時の既定として扱う)
 
@@ -148,4 +147,4 @@
   - `batch_max_requests`(既定 100): `*_batch_update` の 1 回あたりの `requests` の数。
   - 許可リスト(`*_batch_update`)は、ここに置かない(組み込みのまま)。
 - **再試行:** 読み取りは、`429` と `5xx` で、指数バックオフ(最大 3 回)で再試行する。書き込みは、再試行しない(`batchUpdate` などは、二重に適用される恐れがあるため)。失敗は、そのままエラーで返す。
-- **`--workspace`:** 既定は、サーバーのカレントディレクトリ。agy で、プロジェクトのディレクトリになることを確認するまでは、登録時に `--workspace` を明示する運用を、ブリッジの契約に含める。
+- **`--workspace`:** 必須(絶対パス)。ブリッジの契約: 登録時に、プロジェクトの絶対パスを `--workspace` に書く。

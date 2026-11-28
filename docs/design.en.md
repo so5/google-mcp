@@ -7,7 +7,7 @@ The starting point is to carry the behavior of `tools/gdrive_cli.py` in [agy-sla
 
 - Python with the official `mcp` SDK, over stdio, to reuse the existing code (Drive API calls, ID extraction, deny list).
 - Launch: `google-mcp --profile NAME [--workspace DIR]`. The environment variable `GOOGLE_MCP_CONFIG_DIR` overrides the config directory.
-- `--workspace` is the range in which local files may be read or written (default: the server's current directory).
+- `--workspace` is the range in which local files may be read or written. **A required argument (absolute path)**: agy starts MCP servers in agy's own current directory, not the project directory (verified on a real agy, 2026-11-28), so the current directory is not relied on.
 
 ## Configuration
 
@@ -57,7 +57,7 @@ Layout of the config directory (default `~/.config/google-mcp/`), proposed:
 | `drive_mkdir` | `parent_id`, `name` | Create a folder; return the existing one if the name exists. Works in My Drive |
 | `drive_rename` | `file_id`, `name` | Rename |
 | `drive_move` | `file_id`, `new_parent_id` | Move between folders (verified to work on human-owned files in My Drive; the owner does not change) |
-| `drive_copy` | `file_id`, `folder_id`, `name` (optional) | Copy. The copy would be SA-owned, so **if the destination parent is outside a shared drive it is refused without asking Google** (with guidance; whether it works inside a shared drive is unverified) |
+| `drive_copy` | `file_id`, `folder_id`, `name` (optional) | Copy. The copy would be SA-owned, so **if the destination parent is outside a shared drive it is refused without asking Google** (with guidance; verified to work inside a shared drive on a real account) |
 | `drive_upload` | `folder_id`, `local_path`, `name` (optional) | Create a new file. **Refused without asking Google if the destination parent is outside a shared drive** (with guidance) |
 | `drive_update` | `file_id`, `local_path` | Replace the content of an existing file. **Native formats (Docs, Sheets, Slides) and folders are refused** (with guidance) |
 
@@ -78,7 +78,7 @@ They target existing shared documents. Deleting documents, and deleting tabs, sh
 | Docs | `docs_read` | Return the body as text that keeps heading and paragraph structure |
 | | `docs_replace_text` | Replace a string (all, or the first match) |
 | | `docs_batch_update` | `document_id`, `requests`. Apply allowed request types together |
-| | `docs_create` | `folder_id`, `name`. Shared drives only |
+| | `docs_create` | `folder_id`, `name`. Shared drives only. Created through Drive `files.create` with a `mimeType` (verified on a real account; the Docs `documents.create` returns `403` for an SA) |
 | Sheets | `sheets_info` | Sheet (tab) names, IDs, sizes |
 | | `sheets_read` | Read the values of a range |
 | | `sheets_write` | Write values to a range (`RAW` or `USER_ENTERED`) |
@@ -126,7 +126,7 @@ Request type names are the ones in Google's API reference. At implementation tim
 
 ## Contract with the bridge (assumptions for agy-slack-bridge work)
 
-- The bridge writes `--profile NAME` (and `--workspace` if needed) into each project's MCP registration.
+- The bridge writes `--profile NAME` and `--workspace <absolute project path>` into each project's MCP registration (agy starts MCP servers in agy's own current directory).
 - The permission unit is `mcp(server-name/tool-name)`. Read tools (`drive_list`, `drive_search`, `drive_meta`, `drive_read`, `drive_download`, `drive_export_pdf`, `drive_comments_list`, `docs_read`, `sheets_info`, `sheets_read`, `slides_read`) can be permanently allowed; write tools can require per-call approval.
 - `*_batch_update` makes `requests` long. How the bridge's approval button shows long arguments (character limit) is the bridge's problem (e.g. show the full text in the thread).
 - Tool and argument names (`folder_id`, `file_id`, `local_path`, ...) are used by the bridge for approval-button text. Changes must be communicated to the bridge side.
@@ -135,8 +135,7 @@ Request type names are the ones in Google's API reference. At implementation tim
 ## Open items
 
 - Finalizing the `*_batch_update` allowlist (compare the proposal above against the Discovery document). Whether the formula check catches every shape of `userEnteredValue` in `updateCells`.
-- To verify on a real account: pivot tables, speaker notes, changing an existing slide's layout and theme; `drive_copy` and `*_create` inside a shared drive; exporting a single tab to PDF.
-- Whether `--workspace`'s default (the server's current directory) is the project directory in each agent (needs checking in agy; to be requested from ops).
+- To verify on a real account: pivot tables, speaker notes, changing an existing slide's layout and theme; exporting a single tab to PDF.
 
 ## Proposed decisions (awaiting approval; treated as defaults at implementation time)
 
@@ -148,4 +147,4 @@ Request type names are the ones in Google's API reference. At implementation tim
   - `batch_max_requests` (default 100): `requests` per `*_batch_update` call.
   - The `*_batch_update` allowlist is not here (stays built in).
 - **Retries:** reads retry on `429` and `5xx` with exponential backoff (up to 3 times). Writes are not retried (`batchUpdate` etc. could be applied twice). Failures are returned as errors as they are.
-- **`--workspace`:** defaults to the server's current directory. Until agy is confirmed to start it in the project directory, the bridge contract includes registering with an explicit `--workspace`.
+- **`--workspace`:** required (absolute path). Bridge contract: registration writes the project's absolute path into `--workspace`.
