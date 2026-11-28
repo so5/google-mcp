@@ -20,7 +20,7 @@ DOWNLOAD_EXPORT = {
     NATIVE_MIMES["spreadsheet"]: ("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ".xlsx"),
     NATIVE_MIMES["presentation"]: ("application/pdf", ".pdf"),
 }
-FIELDS = "id, name, mimeType, modifiedTime, size, parents, driveId"
+FIELDS = "id,name,mimeType,modifiedTime,size,parents,driveId"
 
 
 def fmt(f: dict) -> str:
@@ -37,7 +37,7 @@ def _list(service, query, limit=200):
     out, token = [], None
     while len(out) < limit:
         res = service.files().list(q=query, spaces="drive", pageSize=100, pageToken=token,
-                                   fields=f"nextPageToken, files({FIELDS})", supportsAllDrives=True,
+                                   fields=f"nextPageToken,files({FIELDS})", supportsAllDrives=True,
                                    includeItemsFromAllDrives=True).execute()
         out += res.get("files", [])
         token = res.get("nextPageToken")
@@ -63,7 +63,7 @@ def _download(request) -> bytes:
 
 def _require_shared_drive(service, parent_id: str, what: str) -> None:
     """Creating or copying files is possible only where the parent is inside a shared drive (SA has no quota)."""
-    meta = _get(service, parent_id, "id, mimeType, driveId")
+    meta = _get(service, parent_id, "id,mimeType,driveId")
     if meta.get("mimeType") != FOLDER_MIME:
         raise ToolError(f"the destination {parent_id} is not a folder")
     if not meta.get("driveId"):
@@ -86,13 +86,13 @@ def search(app, name: str, in_folder: "str | None" = None) -> str:
 
 def meta(app, file_id: str) -> str:
     f = _get(app.services.get("drive"), extract_id(file_id),
-             FIELDS + ", webViewLink, owners(emailAddress), capabilities(canEdit, canComment)")
+             FIELDS + ",webViewLink,owners(emailAddress),capabilities(canEdit,canComment)")
     return json.dumps(f, ensure_ascii=False, indent=2)
 
 
 def read(app, file_id: str) -> str:
     service, fid = app.services.get("drive"), extract_id(file_id)
-    m = _get(service, fid, "name, mimeType")
+    m = _get(service, fid, "name,mimeType")
     mime = m["mimeType"]
     if mime in TEXT_EXPORT:
         data = _download(service.files().export_media(fileId=fid, mimeType=TEXT_EXPORT[mime]))
@@ -109,7 +109,7 @@ def read(app, file_id: str) -> str:
 
 def download(app, file_id: str) -> str:
     service, fid = app.services.get("drive"), extract_id(file_id)
-    m = _get(service, fid, "name, mimeType, size")
+    m = _get(service, fid, "name,mimeType,size")
     mime, name = m["mimeType"], m["name"]
     _check_size(app, m.get("size"))
     if mime in DOWNLOAD_EXPORT:
@@ -132,7 +132,7 @@ def _check_size(app, size) -> None:
 
 def export_pdf(app, file_id: str) -> str:
     service, fid = app.services.get("drive"), extract_id(file_id)
-    m = _get(service, fid, "name, mimeType")
+    m = _get(service, fid, "name,mimeType")
     if m["mimeType"] not in NATIVE_MIMES.values():
         raise ToolError(f"{m['name']!r} ({m['mimeType']}) is not a Google Doc, Sheet or Slides file; "
                         "use drive_download instead")
@@ -142,8 +142,8 @@ def export_pdf(app, file_id: str) -> str:
     return app.workspace.save_download(name, data)
 
 
-_COMMENT_FIELDS = ("comments(id, content, resolved, createdTime, author(displayName), quotedFileContent(value), "
-                   "replies(id, content, action, createdTime, author(displayName))), nextPageToken")
+_COMMENT_FIELDS = ("comments(id,content,resolved,createdTime,author(displayName),quotedFileContent(value),"
+                   "replies(id,content,action,createdTime,author(displayName))),nextPageToken")
 
 
 def comments_list(app, file_id: str) -> str:
@@ -161,7 +161,7 @@ def comments_list(app, file_id: str) -> str:
 
 def comment_add(app, file_id: str, content: str) -> str:
     c = app.services.get("drive", write=True).comments().create(
-        fileId=extract_id(file_id), body={"content": content}, fields="id, content").execute()
+        fileId=extract_id(file_id), body={"content": content}, fields="id,content").execute()
     return f"comment added: {c['id']}"
 
 
@@ -233,7 +233,7 @@ def update(app, file_id: str, local_path: str) -> str:
 
     local = app.workspace.resolve_upload_source(local_path, app.config)
     service, fid = app.services.get("drive", write=True), extract_id(file_id)
-    m = _get(service, fid, "name, mimeType")
+    m = _get(service, fid, "name,mimeType")
     if m["mimeType"] == FOLDER_MIME:
         raise ToolError("that ID is a folder")
     if m["mimeType"].startswith("application/vnd.google-apps."):

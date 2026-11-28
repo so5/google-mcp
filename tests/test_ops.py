@@ -202,3 +202,17 @@ def test_read_tools_are_annotated_read_only(tmp_path):
         assert tools[n].annotations.read_only_hint is True, n
     for n in ("drive_move", "docs_batch_update", "drive_comment_add"):
         assert tools[n].annotations.read_only_hint is False, n
+
+
+def test_no_spaces_in_fields_parameters():
+    """Sheets/Slides (and Drive) reject a field mask with a space after a comma (real API: 400)."""
+    import pathlib
+    import re
+
+    bad = []
+    for p in pathlib.Path(drive.__file__).parent.glob("*.py"):
+        for n, line in enumerate(p.read_text().splitlines(), 1):
+            if re.search(r'fields\s*=\s*f?"[^"]*,\s', line) or re.search(r'_get\(service, \w+, "[^"]*,\s', line):
+                bad.append(f"{p.name}:{n}")
+    assert not bad, bad
+    assert " " not in drive.FIELDS and " " not in drive._COMMENT_FIELDS

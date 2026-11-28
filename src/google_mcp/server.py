@@ -108,12 +108,13 @@ def build_server(app: App) -> MCPServer:
 
     @tool(read=False)
     def drive_comment_add(file_id: str, content: str) -> str:
-        """Add a comment to a file (use this instead of suggestion-mode edits). Works with Commenter sharing."""
+        """Add a comment to a file (use this instead of suggestion-mode edits). Works with Commenter sharing.
+        Returns the comment ID (e.g. "doco.XXXX"); pass the whole ID, prefix included, to reply/resolve."""
         return drive.comment_add(app, file_id, content)
 
     @tool(read=False)
     def drive_comment_reply(file_id: str, comment_id: str, content: str) -> str:
-        """Reply to a comment."""
+        """Reply to a comment. comment_id is the full ID from drive_comments_list or drive_comment_add (with its prefix)."""
         return drive.comment_reply(app, file_id, comment_id, content)
 
     @tool(read=False)
@@ -183,7 +184,7 @@ def build_server(app: App) -> MCPServer:
 
     @tool(read=True)
     def sheets_read(spreadsheet_id: str, range: str) -> str:
-        """Read values of an A1 range such as 'Sheet1!A1:C10'."""
+        """Read values of an A1 range such as 'Sheet1!A1:C10'. Values come back as displayed text (numbers as strings)."""
         return office.sheets_read(app, spreadsheet_id, range)
 
     @tool(read=False)

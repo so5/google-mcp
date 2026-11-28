@@ -86,7 +86,7 @@ def docs_batch_update(app, document_id: str, requests: list) -> str:
 def sheets_info(app, spreadsheet_id: str) -> str:
     res = app.services.get("sheets").spreadsheets().get(
         spreadsheetId=extract_id(spreadsheet_id),
-        fields="properties.title, sheets.properties(sheetId, title, index, gridProperties)").execute()
+        fields="properties.title,sheets.properties(sheetId,title,index,gridProperties)").execute()
     return json.dumps(res, ensure_ascii=False, indent=2)
 
 
@@ -171,7 +171,7 @@ def slides_batch_update(app, presentation_id: str, requests: list) -> str:
 
     def page_ids() -> set:
         pres = app.services.get("slides").presentations().get(
-            presentationId=pid, fields="slides.objectId, layouts.objectId, masters.objectId").execute()
+            presentationId=pid, fields="slides.objectId,layouts.objectId,masters.objectId").execute()
         return {p["objectId"] for k in ("slides", "layouts", "masters") for p in pres.get(k, [])}
 
     policy.check_batch("slides", requests, app.config.batch_max_requests, page_ids)
