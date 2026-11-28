@@ -101,6 +101,29 @@ They target existing shared documents. Deleting documents, and deleting tabs, sh
 - **Where the allowlist lives:** built into the server. It cannot be changed in the config file (so that an agent or a config mistake cannot widen the range).
 - Overwriting values and formatting cannot be undone by the MCP. Docs, Sheets and Slides can be restored through Google's version history (the MCP has no restore tool).
 
+## `*_batch_update` allowlist (proposal)
+
+Request type names are the ones in Google's API reference. At implementation time, compare against Google's Discovery document; types not on the list are refused (unknown types never pass).
+
+**Docs (`docs_batch_update`)**
+
+- Allowed: `insertText`, `replaceAllText`, `deleteContentRange`, `updateTextStyle`, `updateParagraphStyle`, `createParagraphBullets`, `deleteParagraphBullets`, `insertTable`, `insertTableRow`, `insertTableColumn`, `deleteTableRow`, `deleteTableColumn`, `mergeTableCells`, `unmergeTableCells`, `updateTableCellStyle`, `updateTableRowStyle`, `updateTableColumnProperties`, `pinTableHeaderRows`, `insertPageBreak`, `insertSectionBreak`, `updateSectionStyle`, `updateDocumentStyle`, `createHeader`, `createFooter`, `deleteHeader`, `deleteFooter`, `createFootnote`, `createNamedRange`, `deleteNamedRange`, `replaceNamedRangeContent`, `addDocumentTab`, `updateDocumentTabProperties`
+- Refused: `deleteTab` (deleting a tab), `insertInlineImage`, `replaceImage` (external URL fetch), `deletePositionedObject` (follows images being out of scope). Everything not listed is refused.
+
+**Sheets (`sheets_batch_update`)**
+
+- Allowed: `updateCells` (including pivot tables; formula check applies), `repeatCell`, `appendCells`, `appendDimension`, `insertDimension`, `insertRange`, `deleteDimension`, `deleteRange`, `updateDimensionProperties`, `moveDimension`, `autoResizeDimensions`, `mergeCells`, `unmergeCells`, `updateBorders`, `setDataValidation`, `addConditionalFormatRule`, `updateConditionalFormatRule`, `deleteConditionalFormatRule`, `addNamedRange`, `updateNamedRange`, `deleteNamedRange`, `addSheet`, `updateSheetProperties`, `duplicateSheet`, `addChart`, `updateChartSpec`, `updateEmbeddedObjectPosition`, `updateEmbeddedObjectBorder`, `deleteEmbeddedObject`, `updateSpreadsheetProperties`, `sortRange`, `findReplace` (formula check applies), `copyPaste`, `cutPaste`, `pasteData` (formula check applies), `textToColumns`, `trimWhitespace`, `deleteDuplicates`, `addBanding`, `updateBanding`, `deleteBanding`, `setBasicFilter`, `clearBasicFilter`, `addFilterView`, `updateFilterView`, `deleteFilterView`, `addSlicer`, `updateSlicerSpec`, `addDimensionGroup`, `updateDimensionGroup`, `deleteDimensionGroup`
+- Refused: `deleteSheet`, `addProtectedRange`, `updateProtectedRange`, `deleteProtectedRange`, data-source types (`addDataSource`, `updateDataSource`, `deleteDataSource`, `refreshDataSource`, `cancelDataSourceRefresh`). Everything not listed is refused.
+
+**Slides (`slides_batch_update`)**
+
+- Allowed: `createSlide`, `updateSlidesPosition`, `duplicateObject`, `createShape`, `createTable`, `createLine`, `createSheetsChart`, `replaceAllShapesWithSheetsChart`, `refreshSheetsChart`, `insertText`, `deleteText`, `replaceAllText`, `updateTextStyle`, `updateParagraphStyle`, `createParagraphBullets`, `deleteParagraphBullets`, `updateShapeProperties`, `updateLineProperties`, `updateLineCategory`, `rerouteLine`, `updatePageProperties`, `updateSlideProperties`, `updatePageElementTransform`, `updatePageElementAltText`, `updatePageElementsZOrder`, `groupObjects`, `ungroupObjects`, `insertTableRows`, `insertTableColumns`, `deleteTableRow`, `deleteTableColumn`, `mergeTableCells`, `unmergeTableCells`, `updateTableCellProperties`, `updateTableBorderProperties`, `updateTableColumnProperties`, `updateTableRowProperties`
+- Conditional: `deleteObject` is refused when the target is a slide (page) and allowed for page elements such as shapes.
+- Refused: `createImage`, `replaceAllShapesWithImage`, `updateImageProperties`, `createVideo`, `updateVideoProperties`. Everything not listed is refused.
+- `createSheetsChart` and `replaceAllShapesWithSheetsChart` take another spreadsheet's ID. They can only read within what the SA can access (Drive sharing), so they are allowed.
+
+**Formula check (Sheets)**: among string values written by `updateCells`, `findReplace`, `pasteData`, `sheets_write` and `sheets_append`, any that start with `=` and contain the function names `IMAGE`, `IMPORTDATA`, `IMPORTXML`, `IMPORTHTML`, `IMPORTFEED` or `IMPORTRANGE` (case-insensitive) are refused.
+
 ## Contract with the bridge (assumptions for agy-slack-bridge work)
 
 - The bridge writes `--profile NAME` (and `--workspace` if needed) into each project's MCP registration.
@@ -111,7 +134,7 @@ They target existing shared documents. Deleting documents, and deleting tabs, sh
 
 ## Open items
 
-- The concrete `*_batch_update` allowlist (a table that says allowed or refused per request type).
+- Finalizing the `*_batch_update` allowlist (compare the proposal above against the Discovery document). Whether the formula check catches every shape of `userEnteredValue` in `updateCells`.
 - To verify on a real account: pivot tables, speaker notes, changing an existing slide's layout and theme; `drive_copy` and `*_create` inside a shared drive; exporting a single tab to PDF.
 - Whether profiles support `credentials.file` (or only `credentials.command`).
 - Location and format of `config.json` (only `upload_deny`, or other settings too).

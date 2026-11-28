@@ -101,6 +101,29 @@
 - **許可リストの置き場所:** サーバーに組み込む。設定ファイルでは、変えられない(エージェントや設定の誤りで、範囲が広がらないようにするため)。
 - 値と書式の上書きは、元に戻せない。Docs と Sheets と Slides は、Google 側の版の履歴で戻せる(MCP は、版の復元のツールを持たない)。
 
+## `*_batch_update` の許可リスト(案)
+
+リクエストの種類名は、Google の API リファレンスにある名前。実装のときに、Google の Discovery ドキュメントと突き合わせ、リストにない種類は拒否する(未知の種類を通さない)。
+
+**ドキュメント(`docs_batch_update`)**
+
+- 許可: `insertText`、`replaceAllText`、`deleteContentRange`、`updateTextStyle`、`updateParagraphStyle`、`createParagraphBullets`、`deleteParagraphBullets`、`insertTable`、`insertTableRow`、`insertTableColumn`、`deleteTableRow`、`deleteTableColumn`、`mergeTableCells`、`unmergeTableCells`、`updateTableCellStyle`、`updateTableRowStyle`、`updateTableColumnProperties`、`pinTableHeaderRows`、`insertPageBreak`、`insertSectionBreak`、`updateSectionStyle`、`updateDocumentStyle`、`createHeader`、`createFooter`、`deleteHeader`、`deleteFooter`、`createFootnote`、`createNamedRange`、`deleteNamedRange`、`replaceNamedRangeContent`、`addDocumentTab`、`updateDocumentTabProperties`
+- 拒否: `deleteTab`(タブの削除)、`insertInlineImage`、`replaceImage`(外部 URL の取得)、`deletePositionedObject`(画像の対象外に合わせる)。上にない種類は、すべて拒否。
+
+**スプレッドシート(`sheets_batch_update`)**
+
+- 許可: `updateCells`(ピボットテーブルを含む。数式の検査あり)、`repeatCell`、`appendCells`、`appendDimension`、`insertDimension`、`insertRange`、`deleteDimension`、`deleteRange`、`updateDimensionProperties`、`moveDimension`、`autoResizeDimensions`、`mergeCells`、`unmergeCells`、`updateBorders`、`setDataValidation`、`addConditionalFormatRule`、`updateConditionalFormatRule`、`deleteConditionalFormatRule`、`addNamedRange`、`updateNamedRange`、`deleteNamedRange`、`addSheet`、`updateSheetProperties`、`duplicateSheet`、`addChart`、`updateChartSpec`、`updateEmbeddedObjectPosition`、`updateEmbeddedObjectBorder`、`deleteEmbeddedObject`、`updateSpreadsheetProperties`、`sortRange`、`findReplace`(数式の検査あり)、`copyPaste`、`cutPaste`、`pasteData`(数式の検査あり)、`textToColumns`、`trimWhitespace`、`deleteDuplicates`、`addBanding`、`updateBanding`、`deleteBanding`、`setBasicFilter`、`clearBasicFilter`、`addFilterView`、`updateFilterView`、`deleteFilterView`、`addSlicer`、`updateSlicerSpec`、`addDimensionGroup`、`updateDimensionGroup`、`deleteDimensionGroup`
+- 拒否: `deleteSheet`、`addProtectedRange`、`updateProtectedRange`、`deleteProtectedRange`、データソース関連(`addDataSource`、`updateDataSource`、`deleteDataSource`、`refreshDataSource`、`cancelDataSourceRefresh`)。上にない種類は、すべて拒否。
+
+**スライド(`slides_batch_update`)**
+
+- 許可: `createSlide`、`updateSlidesPosition`、`duplicateObject`、`createShape`、`createTable`、`createLine`、`createSheetsChart`、`replaceAllShapesWithSheetsChart`、`refreshSheetsChart`、`insertText`、`deleteText`、`replaceAllText`、`updateTextStyle`、`updateParagraphStyle`、`createParagraphBullets`、`deleteParagraphBullets`、`updateShapeProperties`、`updateLineProperties`、`updateLineCategory`、`rerouteLine`、`updatePageProperties`、`updateSlideProperties`、`updatePageElementTransform`、`updatePageElementAltText`、`updatePageElementsZOrder`、`groupObjects`、`ungroupObjects`、`insertTableRows`、`insertTableColumns`、`deleteTableRow`、`deleteTableColumn`、`mergeTableCells`、`unmergeTableCells`、`updateTableCellProperties`、`updateTableBorderProperties`、`updateTableColumnProperties`、`updateTableRowProperties`
+- 条件つき: `deleteObject` は、対象がスライド(ページ)なら拒否し、図形などのページ要素なら許可する。
+- 拒否: `createImage`、`replaceAllShapesWithImage`、`updateImageProperties`、`createVideo`、`updateVideoProperties`。上にない種類は、すべて拒否。
+- `createSheetsChart` と `replaceAllShapesWithSheetsChart` は、別のスプレッドシートの ID を取る。SA がアクセスできる範囲(Drive の共有)の中でしか読めないので、許可する。
+
+**数式の検査(スプレッドシート)**: `updateCells`、`findReplace`、`pasteData`、`sheets_write`、`sheets_append` で書く文字列の値のうち、`=` で始まるものを見て、`IMAGE`、`IMPORTDATA`、`IMPORTXML`、`IMPORTHTML`、`IMPORTFEED`、`IMPORTRANGE` の関数名(大文字小文字を問わない)を含むものは拒否する。
+
 ## ブリッジとの契約(agy-slack-bridge 側の作業の前提)
 
 - ブリッジは、プロジェクトごとの MCP 登録に `--profile NAME`(と、必要なら `--workspace`)を書く。
@@ -111,7 +134,7 @@
 
 ## 未決の事項
 
-- `*_batch_update` の許可リストの具体的な一覧(種類ごとに、許可か拒否かを表にする)。
+- `*_batch_update` の許可リストの確定(上の案を、Discovery ドキュメントと突き合わせる)。数式の検査が、`updateCells` の `rawValue` や `userEnteredValue` の形を、すべて拾えるか。
 - 実機での確認: ピボットテーブル、スピーカーノート、既存スライドのレイアウトとテーマの変更。共有ドライブ内の `drive_copy` と `*_create`。特定のタブだけの PDF 書き出し。
 - プロファイルで、`credentials.file` に対応するか(`credentials.command` だけにするか)。
 - `config.json` の置き場所と形式(`upload_deny` だけか、ほかの設定も入れるか)。
