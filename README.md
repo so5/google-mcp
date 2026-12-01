@@ -5,6 +5,7 @@ Google Drive、ドキュメント、スプレッドシート、スライドの M
 
 - **特徴:** アクセスの境界は、Google ドライブの共有です。サービスアカウント(SA)に共有したものだけが見えます。閲覧者なら読み取りだけ、コメント可ならコメントだけ、編集者なら編集もできます。
 - 取り返しのつかない操作(削除、共有権限の変更、メール送信)は実装しません。
+- 紹介: [docs/overview.md](docs/overview.md)(English: [overview.en.md](docs/overview.en.md))。
 - 設計は [docs/scope.md](docs/scope.md)、[docs/design.md](docs/design.md)。ツールは 30 個(Drive 15、Docs 4、Sheets 6、Slides 4 など)。
 
 ## 使い方
