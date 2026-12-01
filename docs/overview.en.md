@@ -1,4 +1,4 @@
-# google-mcp at a glance
+# google-sa-mcp at a glance
 
 **An MCP server that lets you decide how much of your Google Drive an AI agent can see, using nothing but Drive's own sharing settings.**
 

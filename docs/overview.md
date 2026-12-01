@@ -1,4 +1,4 @@
-# google-mcp 紹介
+# google-sa-mcp 紹介
 
 **AI エージェントに Google ドライブを触らせるとき、「どこまで見せるか」を、Google ドライブの共有設定だけで決められる MCP サーバーです。**
 

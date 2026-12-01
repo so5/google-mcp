@@ -1,7 +1,9 @@
-# google-mcp
+# google-sa-mcp
+
+(コマンドとパッケージの名前は `google-mcp` のままです。リポジトリ名だけ `google-sa-mcp` です。)
 
 Google Drive、ドキュメント、スプレッドシート、スライドの MCP サーバー(サービスアカウント専用)。Antigravity CLI(`agy`)向けに作っていますが、stdio の MCP に対応する他の AI エージェントでも使えます。
-[agy-slack-bridge](https://github.com/so5/agy-slack-bridge) に同梱している Google 操作のスクリプト(`gdrive_cli.py`)を、MCP のツールとして移行するためのリポジトリです。
+[agy-slack-bridge](https://github.com/so5/agy-slack-bridge)(Slack から agy を操作するブリッジ)と組み合わせて使えます。
 
 - **特徴:** アクセスの境界は、Google ドライブの共有です。サービスアカウント(SA)に共有したものだけが見えます。閲覧者なら読み取りだけ、コメント可ならコメントだけ、編集者なら編集もできます。
 - 取り返しのつかない操作(削除、共有権限の変更、メール送信)は実装しません。
