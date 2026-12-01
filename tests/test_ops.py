@@ -216,3 +216,15 @@ def test_no_spaces_in_fields_parameters():
                 bad.append(f"{p.name}:{n}")
     assert not bad, bad
     assert " " not in drive.FIELDS and " " not in drive._COMMENT_FIELDS
+
+
+def test_search_covers_shared_drives_but_folder_list_is_unchanged(tmp_path):
+    svc = MagicMock()
+    svc.files().list().execute.return_value = {"files": []}
+    app = make_app(tmp_path, drive=svc)
+    svc.files().list.reset_mock()
+    assert drive.search(app, "x") == "(no match)"
+    assert svc.files().list.call_args.kwargs["corpora"] == "allDrives"
+    svc.files().list.reset_mock()
+    drive.list_folder(app, FID)
+    assert "corpora" not in svc.files().list.call_args.kwargs

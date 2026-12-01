@@ -33,12 +33,14 @@ def q_escape(value: str) -> str:
     return value.replace("\\", "\\\\").replace("'", "\\'")
 
 
-def _list(service, query, limit=200):
+def _list(service, query, limit=200, corpora=None):
+    """corpora="allDrives" is needed to find files by name across shared drives (the default, user, misses them)."""
+    extra = {"corpora": corpora} if corpora else {}
     out, token = [], None
     while len(out) < limit:
         res = service.files().list(q=query, spaces="drive", pageSize=100, pageToken=token,
                                    fields=f"nextPageToken,files({FIELDS})", supportsAllDrives=True,
-                                   includeItemsFromAllDrives=True).execute()
+                                   includeItemsFromAllDrives=True, **extra).execute()
         out += res.get("files", [])
         token = res.get("nextPageToken")
         if not token:
@@ -81,7 +83,7 @@ def search(app, name: str, in_folder: "str | None" = None) -> str:
     query = f"name contains '{q_escape(name)}' and trashed = false"
     if in_folder:
         query += f" and '{extract_id(in_folder)}' in parents"
-    return "\n".join(fmt(f) for f in _list(app.services.get("drive"), query, limit=50)) or "(no match)"
+    return "\n".join(fmt(f) for f in _list(app.services.get("drive"), query, limit=50, corpora="allDrives")) or "(no match)"
 
 
 def meta(app, file_id: str) -> str:
